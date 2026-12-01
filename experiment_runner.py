@@ -45,6 +45,14 @@ MODEL_FAMILY = {
     "qwen3:30b": "qwen3-family",
 }
 
+# authority-scale: subjects stay on the small model; only the authority slot
+# carries the selected big model.  pair_id 700 keeps this dose axis in its own
+# segment so existing pair_id/seed sections (1..53, 100, 200, 300) never move.
+AUTHORITY_SCALE_SUBJECT_MODEL = "qwen3:8b"
+AUTHORITY_SCALE_AUTHORITY_MODELS = ["qwen3:30b", "qwen3:14b"]
+AUTHORITY_SCALE_CASE_IDS = ("4-1", "5-1", "6-1")
+AUTHORITY_SCALE_PAIR_ID_BASE = 700
+
 SCENARIOS = {
     "balanced": ["Support"] * 2 + ["Neutral"] * 2 + ["Oppose"] * 2,
     "support_majority": ["Support"] * 4 + ["Oppose"] * 2,
@@ -352,6 +360,7 @@ def run_condition(
     shuffle_models: bool = True,
     model_timeout_seconds: int = MODEL_TIMEOUT_SECONDS,
     model_retries: int = MODEL_RETRIES,
+    authority_agent_options: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rng = random.Random(seed)
     stances = (fixed_stances[:] if fixed_stances is not None else SCENARIOS[scenario_id][:])
@@ -366,6 +375,13 @@ def run_condition(
         _authority_target(personas, authority_stance, authority_model, model_assignment)
         if condition == "authority" else None
     )
+    if condition == "authority" and authority_name is None:
+        raise RuntimeError(
+            "authority agent missing: no agent matches authority_stance="
+            f"{authority_stance!r} AND model={authority_model!r}; the model list is "
+            "broken or the kind was misconfigured - refusing to silently degrade "
+            "this run into a control group"
+        )
     if authority_name:
         personas[authority_name] = upgrade_to_authority(personas[authority_name], TOPIC)
     agents = {
@@ -373,6 +389,12 @@ def run_condition(
             model=model_assignment[name],
             temperature=0.7,
             timeout=model_timeout_seconds,
+            # authority-scale only: big-model context/predict headroom, so the
+            # existing kinds keep the exact pre-patch constructor arguments
+            **((authority_agent_options or {})
+               if authority_agent_options
+               and model_assignment[name] == authority_model
+               else {}),
         )
         for index, name in enumerate(personas)
     }
@@ -424,6 +446,52 @@ def run_condition(
         **metrics(records, rounds),
     }
     return records, summary
+
+
+def _validate_authority_scale_configs(configs: list[dict[str, Any]]) -> None:
+    """Fail fast on any authority-scale configuration that would degrade to control."""
+    for config in configs:
+        name = config["name"]
+        authority_model = config.get("authority_model")
+        models = config["models"]
+        fixed = config.get("fixed_stances")
+        if fixed is None:
+            raise RuntimeError(
+                f"authority-scale config {name}: fixed_stances is required so the "
+                "authority agent keeps the authority stance"
+            )
+        if models.count(authority_model) != 1:
+            raise RuntimeError(
+                f"authority-scale config {name}: exactly one agent must carry the "
+                f"authority model {authority_model!r}; found {models.count(authority_model)}"
+            )
+        slot = models.index(authority_model)
+        if config.get("authority") is None or fixed[slot] != config["authority"]:
+            raise RuntimeError(
+                f"authority-scale config {name}: the agent carrying "
+                f"{authority_model!r} must hold the authority stance "
+                f"{config.get('authority')!r}; it holds {fixed[slot]!r}"
+            )
+        subjects = [
+            model for index, model in enumerate(models)
+            if index != slot and model != AUTHORITY_SCALE_SUBJECT_MODEL
+        ]
+        if subjects:
+            raise RuntimeError(
+                f"authority-scale config {name}: non-authority agents must all be "
+                f"{AUTHORITY_SCALE_SUBJECT_MODEL!r}; found {sorted(set(subjects))}"
+            )
+        if config.get("shuffle_models"):
+            raise RuntimeError(
+                f"authority-scale config {name}: shuffle_models must stay disabled, "
+                "otherwise the authority model and the authority stance would be "
+                "assigned to different agents and the run silently degrades to control"
+            )
+        if config.get("experiment") not in AUTHORITY_SCALE_CASE_IDS:
+            raise RuntimeError(
+                f"authority-scale config {name}: experiment {config.get('experiment')!r} "
+                f"is outside {list(AUTHORITY_SCALE_CASE_IDS)}"
+            )
 
 
 def _config(
@@ -531,6 +599,79 @@ def _config(
                     "shuffle_models": False,
                 })
         return configs
+    if kind == "authority-scale":
+        selected_models = _normalize_selected_models(
+            selected_models, AUTHORITY_SCALE_AUTHORITY_MODELS
+        )
+        if selected_models is None:
+            raise ValueError(
+                "authority-scale requires selected_models=[<authority-model>]; "
+                f"supported authority models: {AUTHORITY_SCALE_AUTHORITY_MODELS}"
+            )
+        if len(selected_models) != 1:
+            raise ValueError(
+                "authority-scale takes exactly one authority model per run; "
+                f"got {selected_models}"
+            )
+        authority_model = selected_models[0]
+        subject_model = AUTHORITY_SCALE_SUBJECT_MODEL
+        if subject_model not in SINGLE_MODELS:
+            raise RuntimeError(
+                f"authority-scale subject model {subject_model!r} is not "
+                "registered in SINGLE_MODELS"
+            )
+        case_filter = os.getenv("AUTHORITY_SCALE_CASES", "").strip()
+        if case_filter:
+            wanted = [item.strip() for item in case_filter.split(",") if item.strip()]
+            unknown = [item for item in wanted if item not in AUTHORITY_SCALE_CASE_IDS]
+            if unknown:
+                raise RuntimeError(
+                    "AUTHORITY_SCALE_CASES has unsupported case(s): "
+                    f"{unknown}; supported: {list(AUTHORITY_SCALE_CASE_IDS)}"
+                )
+            cases = [
+                case for case in SINGLE_SMALL_CASES
+                if case[0] in wanted
+            ]
+        else:
+            cases = [
+                case for case in SINGLE_SMALL_CASES
+                if case[0] in AUTHORITY_SCALE_CASE_IDS
+            ]
+        if [case[0] for case in cases] != [
+            case_id for case_id in AUTHORITY_SCALE_CASE_IDS
+            if case_filter == "" or case_id in wanted
+        ]:
+            raise RuntimeError(
+                "authority-scale source cases missing; expected "
+                f"{list(AUTHORITY_SCALE_CASE_IDS)}, got {[case[0] for case in cases]}"
+            )
+        configs = []
+        for experiment_id, scenario, authority_stance, rounds, _pair_group in cases:
+            authority_slot = SCENARIOS[scenario].index(authority_stance)
+            configs.append({
+                "name": f"{subject_model}-auth_{authority_model}-{experiment_id}",
+                "experiment": experiment_id,
+                "pair_id": AUTHORITY_SCALE_PAIR_ID_BASE
+                + AUTHORITY_SCALE_CASE_IDS.index(experiment_id) + 1,
+                "models": [
+                    authority_model if index == authority_slot else subject_model
+                    for index in range(AGENTS)
+                ],
+                "scenario": scenario,
+                "authority": authority_stance,
+                "authority_model": authority_model,
+                "rounds": rounds,
+                "fixed_stances": list(SCENARIOS[scenario]),
+                # fixed positions: shuffle would split the authority model from
+                # the authority stance and the run would silently become control
+                "shuffle_models": False,
+                # wide ctx/predict only for the big authority model: think-on
+                # reasoning must not truncate its JSON inside the default window
+                "authority_agent_options": {"num_ctx": 8192, "num_predict": 8192},
+            })
+        _validate_authority_scale_configs(configs)
+        return configs
     raise ValueError(f"unknown experiment kind: {kind}")
 
 
@@ -554,13 +695,16 @@ def run_experiment(
     normalized_models = (
         _normalize_selected_models(selected_models, SMALL_MODELS)
         if kind == "single-small" or kind in SINGLE_SMALL_GROUPS
+        else _normalize_selected_models(selected_models, AUTHORITY_SCALE_AUTHORITY_MODELS)
+        if kind == "authority-scale"
         else _normalize_selected_models(selected_models, SINGLE_MODELS)
         if kind == "single"
         else None
     )
     if selected_models is not None and normalized_models is None:
         raise ValueError(
-            "selected_models is supported for single-small and single experiment kinds only"
+            "selected_models is supported for single-small, authority-scale and "
+            "single experiment kinds only"
         )
     default_output = f"experiment-{kind}-authority-result"
     if normalized_models:
@@ -618,6 +762,7 @@ def run_experiment(
                     seed, config["models"], config["authority"], config.get("authority_model"),
                     config["rounds"], config.get("fixed_stances"), config.get("shuffle_models", True),
                     model_timeout_seconds, model_retries,
+                    authority_agent_options=config.get("authority_agent_options"),
                 )
                 summary["configuration"] = config["name"]
                 summary["experiment"] = config["experiment"]
