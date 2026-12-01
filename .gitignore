@@ -1,1 +1,4 @@
 KEY.md
+__pycache__/
+*.pyc
+temp/
