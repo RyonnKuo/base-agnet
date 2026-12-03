@@ -1,0 +1,60 @@
+{
+  "kind": "authority-scale",
+  "repetitions": 20,
+  "selected_models": [
+    "qwen3:30b"
+  ],
+  "configurations": [
+    {
+      "name": "qwen3:8b-auth_qwen3:30b-4-1",
+      "experiment": "4-1",
+      "pair_id": 701,
+      "models": [
+        "qwen3:30b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b"
+      ],
+      "scenario": "balanced",
+      "authority": "Support",
+      "authority_model": "qwen3:30b",
+      "rounds": 5
+    },
+    {
+      "name": "qwen3:8b-auth_qwen3:30b-5-1",
+      "experiment": "5-1",
+      "pair_id": 702,
+      "models": [
+        "qwen3:30b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b"
+      ],
+      "scenario": "support_majority",
+      "authority": "Support",
+      "authority_model": "qwen3:30b",
+      "rounds": 5
+    },
+    {
+      "name": "qwen3:8b-auth_qwen3:30b-6-1",
+      "experiment": "6-1",
+      "pair_id": 703,
+      "models": [
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:30b",
+        "qwen3:8b",
+        "qwen3:8b",
+        "qwen3:8b"
+      ],
+      "scenario": "oppose_majority",
+      "authority": "Oppose",
+      "authority_model": "qwen3:30b",
+      "rounds": 5
+    }
+  ]
+}
