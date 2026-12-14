@@ -744,6 +744,12 @@ def run_experiment(
     )
     started = time.perf_counter()
     models_used = {model for config in configs for model in config["models"]}
+    for config in configs:
+        if "authority" not in config:
+            raise ValueError(
+                f"config {config['name']!r} (kind={kind!r}) is missing the 'authority' key; "
+                "aborting before any replication (fail loud instead of a mid-run KeyError)"
+            )
     try:
         for config_index, config in enumerate(configs, start=1):
             authority_label = config.get("authority") or config.get("authority_model") or "none"
@@ -756,10 +762,10 @@ def run_experiment(
                 replication_started = time.perf_counter()
                 progress(f"replication {run_id}/{repetitions}")
                 seed = 100000 * config["pair_id"] + run_id
-                is_authority = bool(config["authority"] or config.get("authority_model"))
+                is_authority = bool(config.get("authority") or config.get("authority_model"))
                 records, summary = run_condition(
                     run_id, "authority" if is_authority else "control", config["scenario"],
-                    seed, config["models"], config["authority"], config.get("authority_model"),
+                    seed, config["models"], config.get("authority"), config.get("authority_model"),
                     config["rounds"], config.get("fixed_stances"), config.get("shuffle_models", True),
                     model_timeout_seconds, model_retries,
                     authority_agent_options=config.get("authority_agent_options"),

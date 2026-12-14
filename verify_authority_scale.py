@@ -40,6 +40,8 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 EXPECTED_HEADER = (
     "configuration,experiment,run,scenario,condition,seed,authority,"
     "authority_stance,authority_model,model_assignment,model_timeout_seconds,"
@@ -76,6 +78,10 @@ def main() -> None:
                         help="expected repetitions stamp (e.g. 20 after a full B1)")
     parser.add_argument("--authority-model", default=None,
                         help="expected authority model tag for authority-scale (e.g. qwen3:30b)")
+    parser.add_argument("--required-reps", type=int, default=None,
+                        help="independent assertion: every configuration must have runs 1..N "
+                        "in BOTH checkpoint.jsonl and metrics.csv, regardless of the manifest stamp "
+                        "(e.g. --required-reps 50 fails an aborted 14/50 result folder)")
     args = parser.parse_args()
 
     problems: list[str] = []
@@ -176,6 +182,33 @@ def main() -> None:
         problems.append(
             f"checkpoint records={len(checkpoints)} but configurations x repetitions = {total_expected_rows}"
         )
+    if args.required_reps is not None:
+        needed = set(range(1, args.required_reps + 1))
+        ckpt_by_config: dict[str, set[int]] = {}
+        rows_by_config: dict[str, set[int]] = {}
+        for record in checkpoints:
+            run = record.get("run")
+            if isinstance(run, int):
+                ckpt_by_config.setdefault(str(record.get("configuration")), set()).add(run)
+        for row in rows:
+            try:
+                run = int(row.get("run"))
+            except (TypeError, ValueError):
+                continue
+            rows_by_config.setdefault(str(row.get("configuration")), set()).add(run)
+        for config in configs:
+            name = str(config.get("name"))
+            for label, got in (
+                ("checkpoint", ckpt_by_config.get(name, set())),
+                ("metrics", rows_by_config.get(name, set())),
+            ):
+                missing = sorted(needed - got)
+                if missing:
+                    problems.append(
+                        f"--required-reps {args.required_reps}: config {name!r} has "
+                        f"{len(got)} {label} runs, missing {len(missing)} "
+                        f"(first: {missing[:5]})"
+                    )
 
     # 3) metrics.csv schema + row-by-row join ---------------------------------
     if table:

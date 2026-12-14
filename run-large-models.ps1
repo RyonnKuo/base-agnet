@@ -89,7 +89,7 @@ if (-not $Yes) {
 }
 
 Write-Host "[log] Full output also written to $logFile (attach its last 50 lines when reporting back)"
-& $python -c $runLine 2>&1 | Tee-Object -FilePath $logFile
+& $python -c $runLine 2>&1 | ForEach-Object { Add-Content -LiteralPath $logFile -Value $_ -Encoding UTF8; Write-Host $_ }
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[FATAL] Run interrupted (python exit=$LASTEXITCODE). Do not start the next stage; report per RUNBOOK." -ForegroundColor Red
     exit $LASTEXITCODE
