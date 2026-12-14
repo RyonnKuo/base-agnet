@@ -182,34 +182,6 @@ def main() -> None:
         problems.append(
             f"checkpoint records={len(checkpoints)} but configurations x repetitions = {total_expected_rows}"
         )
-    if args.required_reps is not None:
-        needed = set(range(1, args.required_reps + 1))
-        ckpt_by_config: dict[str, set[int]] = {}
-        rows_by_config: dict[str, set[int]] = {}
-        for record in checkpoints:
-            run = record.get("run")
-            if isinstance(run, int):
-                ckpt_by_config.setdefault(str(record.get("configuration")), set()).add(run)
-        for row in rows:
-            try:
-                run = int(row.get("run"))
-            except (TypeError, ValueError):
-                continue
-            rows_by_config.setdefault(str(row.get("configuration")), set()).add(run)
-        for config in configs:
-            name = str(config.get("name"))
-            for label, got in (
-                ("checkpoint", ckpt_by_config.get(name, set())),
-                ("metrics", rows_by_config.get(name, set())),
-            ):
-                missing = sorted(needed - got)
-                if missing:
-                    problems.append(
-                        f"--required-reps {args.required_reps}: config {name!r} has "
-                        f"{len(got)} {label} runs, missing {len(missing)} "
-                        f"(first: {missing[:5]})"
-                    )
-
     # 3) metrics.csv schema + row-by-row join ---------------------------------
     if table:
         header = ",".join(table[0])
@@ -246,6 +218,34 @@ def main() -> None:
                 f"{row.get('condition')!r} != expected {expected_condition!r}"
             )
         joined.append((name, row))
+    if args.required_reps is not None:
+        needed = set(range(1, args.required_reps + 1))
+        ckpt_by_config: dict[str, set[int]] = {}
+        rows_by_config: dict[str, set[int]] = {}
+        for record in checkpoints:
+            run = record.get("run")
+            if isinstance(run, int):
+                ckpt_by_config.setdefault(str(record.get("configuration")), set()).add(run)
+        for row in rows:
+            try:
+                run = int(row.get("run"))
+            except (TypeError, ValueError):
+                continue
+            rows_by_config.setdefault(str(row.get("configuration")), set()).add(run)
+        for config in configs:
+            name = str(config.get("name"))
+            for label, got in (
+                ("checkpoint", ckpt_by_config.get(name, set())),
+                ("metrics", rows_by_config.get(name, set())),
+            ):
+                missing = sorted(needed - got)
+                if missing:
+                    problems.append(
+                        f"--required-reps {args.required_reps}: config {name!r} has "
+                        f"{len(got)} {label} runs, missing {len(missing)} "
+                        f"(first: {missing[:5]})"
+                    )
+
 
     checkpoint_by_key = {
         (record.get("configuration"), record.get("run")): record for record in checkpoints
