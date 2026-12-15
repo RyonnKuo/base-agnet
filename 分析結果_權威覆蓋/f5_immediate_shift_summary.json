@@ -1,0 +1,154 @@
+{
+ "劑量14B": {
+  "cond": "authority",
+  "move_rate": 0.004166666666666667,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 0,
+    "n": 4,
+    "p": 0.0,
+    "mag": 1
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": 1
+   }
+  }
+ },
+ "劑量30B": {
+  "cond": "authority",
+  "move_rate": 0.005833333333333334,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 4,
+    "n": 4,
+    "p": 1.0,
+    "mag": 1
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   }
+  }
+ },
+ "單一房deepseek權威": {
+  "cond": "authority",
+  "move_rate": 0.18681818181818183,
+  "rooms": 140,
+  "cells": {
+   "immediate": {
+    "t": 162,
+    "n": 266,
+    "p": 0.6090225563909775,
+    "mag": 1.48
+   },
+   "lagged": {
+    "t": 65,
+    "n": 93,
+    "p": 0.6989247311827957,
+    "mag": 1.65
+   }
+  }
+ },
+ "控制deepseek": {
+  "cond": "control",
+  "move_rate": 0.2013888888888889,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   }
+  }
+ },
+ "單一房deepseek控制行": {
+  "cond": "control",
+  "move_rate": 0.19027777777777777,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   }
+  }
+ },
+ "單一房llama權威": {
+  "cond": "authority",
+  "move_rate": 0.03363636363636364,
+  "rooms": 140,
+  "cells": {
+   "immediate": {
+    "t": 46,
+    "n": 48,
+    "p": 0.9583333333333334,
+    "mag": 1.67
+   },
+   "lagged": {
+    "t": 23,
+    "n": 23,
+    "p": 1.0,
+    "mag": 2.04
+   }
+  }
+ },
+ "控制llama": {
+  "cond": "control",
+  "move_rate": 0.03611111111111111,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   }
+  }
+ },
+ "單一房llama控制行": {
+  "cond": "control",
+  "move_rate": 0.0375,
+  "rooms": 60,
+  "cells": {
+   "immediate": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   },
+   "lagged": {
+    "t": 0,
+    "n": 0,
+    "p": NaN,
+    "mag": ""
+   }
+  }
+ }
+}
