@@ -55,7 +55,9 @@ def regenerate_manifest(kind, repetitions, selected_models):
     """Rebuild the manifest exactly like run_experiment does."""
     import experiment_runner as er
 
-    if kind == "single-small" or kind in er.SINGLE_SMALL_GROUPS:
+    if kind == "m1-disclosure":
+        normalized = [er.M1_DISCLOSURE_MODEL]
+    elif kind == "single-small" or kind in er.SINGLE_SMALL_GROUPS:
         normalized = er._normalize_selected_models(selected_models, er.SMALL_MODELS)
     elif kind == "authority-scale":
         normalized = er._normalize_selected_models(

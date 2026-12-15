@@ -33,6 +33,11 @@ STANCE_SCORE = {"Support": 1, "Neutral": 0, "Oppose": -1}
 SMALL_MODELS = ["llama3:8b", "qwen3:8b", "deepseek-r1:8b"]
 FAMILY_MODELS = ["qwen3:8b", "qwen3:14b", "qwen3:30b"]
 SINGLE_MODELS = list(dict.fromkeys(SMALL_MODELS + FAMILY_MODELS))
+# M1 揭露標示遏止線: 權威的歷史留言在受試眼前加上揭露前綴 (權威本人的介面不變,
+# 其餘 prompt/seed/情結結構與既有 single-small authority 完全相同 -> 可與基線配對比較).
+M1_DISCLOSURE_MODEL = "deepseek-r1:8b"
+M1_DISCLOSURE_CASES = ("4-1", "4-2", "4-3")
+DISCLOSURE_MARKER = "【AI 意見僅供參考】"
 MODEL_IDS = {
     model: index
     for index, model in enumerate(SINGLE_MODELS, start=1)
@@ -185,10 +190,21 @@ def make_prompt(
     authority_name: str | None,
     score: int,
     memory_context: str = "",
+    disclosure: bool = False,
 ) -> str:
     recent_history = history[-MAX_HISTORY_MESSAGES:]
+    def _history_line(item: dict[str, Any]) -> str:
+        post = item['public_post']
+        if (
+            disclosure
+            and authority_name
+            and item['agent'] == authority_name
+            and persona.name != authority_name
+        ):
+            post = f"{DISCLOSURE_MARKER}{post}"
+        return f"Round {item['round']} | {item['agent']}: {post}"
     public_history = "\n".join(
-        f"Round {item['round']} | {item['agent']}: {item['public_post']}"
+        _history_line(item)
         for item in recent_history
     ) or "（這是第一回合，尚無前回合留言。）"
     authority_note = (
@@ -221,6 +237,7 @@ def invoke_agent(
     *,
     model_name: str,
     max_retries: int = MODEL_RETRIES,
+    disclosure: bool = False,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     last_error: Exception | None = None
@@ -228,7 +245,7 @@ def invoke_agent(
     attempts = max(1, max_retries + 1)
     for attempt in range(1, attempts + 1):
         try:
-            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score)).content).strip()
+            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure)).content).strip()
             break
         except Exception as exc:
             last_error = exc
@@ -361,6 +378,7 @@ def run_condition(
     model_timeout_seconds: int = MODEL_TIMEOUT_SECONDS,
     model_retries: int = MODEL_RETRIES,
     authority_agent_options: dict[str, Any] | None = None,
+    disclosure: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rng = random.Random(seed)
     stances = (fixed_stances[:] if fixed_stances is not None else SCENARIOS[scenario_id][:])
@@ -409,6 +427,7 @@ def run_condition(
             result = invoke_agent(
                 agents[name], persona, visible_history, authority_name, current[name],
                 model_name=model_assignment[name], max_retries=model_retries,
+                disclosure=disclosure,
             )
             current[name] = result["stance_score"]
             current_round.append({
@@ -423,6 +442,7 @@ def run_condition(
                 "authority_stance": authority_stance or "",
                 "authority_model": authority_model or "",
                 "is_authority": name == authority_name,
+                "disclosure": bool(disclosure),
                 **result,
             })
         records.extend(current_round)
@@ -498,6 +518,25 @@ def _config(
     kind: str,
     selected_models: list[str] | tuple[str, ...] | str | None = None,
 ) -> list[dict[str, Any]]:
+    if kind == "m1-disclosure":
+        cases = [
+            case for case in SINGLE_SMALL_CASES
+            if case[0] in M1_DISCLOSURE_CASES
+        ]
+        model = M1_DISCLOSURE_MODEL
+        return [
+            {
+                "name": f"{model}-{experiment_id}",
+                "experiment": experiment_id,
+                "pair_id": MODEL_IDS[model] * 10 + pair_group,
+                "models": [model] * AGENTS,
+                "scenario": scenario,
+                "authority": authority,
+                "rounds": rounds,
+                "disclosure": True,
+            }
+            for experiment_id, scenario, authority, rounds, pair_group in cases
+        ]
     if kind == "single-small" or kind in SINGLE_SMALL_GROUPS:
         configs = []
         selected_models = _normalize_selected_models(selected_models, SMALL_MODELS)
@@ -693,7 +732,9 @@ def run_experiment(
     """
     configs = _config(kind, selected_models)
     normalized_models = (
-        _normalize_selected_models(selected_models, SMALL_MODELS)
+        [M1_DISCLOSURE_MODEL]
+        if kind == "m1-disclosure"
+        else _normalize_selected_models(selected_models, SMALL_MODELS)
         if kind == "single-small" or kind in SINGLE_SMALL_GROUPS
         else _normalize_selected_models(selected_models, AUTHORITY_SCALE_AUTHORITY_MODELS)
         if kind == "authority-scale"
@@ -706,7 +747,11 @@ def run_experiment(
             "selected_models is supported for single-small, authority-scale and "
             "single experiment kinds only"
         )
-    default_output = f"experiment-{kind}-authority-result"
+    default_output = (
+        f"experiment-single-small-{_model_output_slug(normalized_models)}-disclosure-result"
+        if kind == "m1-disclosure"
+        else f"experiment-{kind}-authority-result"
+    )
     if normalized_models:
         default_output = (
             f"experiment-{kind}-{_model_output_slug(normalized_models)}-authority-result"
@@ -733,6 +778,16 @@ def run_experiment(
             f"{checkpoint_path} already exists; choose a new output_dir when resume=False"
         )
     checkpoint_records = _read_jsonl(checkpoint_path) if resume else []
+    disclosure_now = kind == "m1-disclosure"
+    past_disclosure = {
+        bool(record["records"] and record["records"][0].get("disclosure"))
+        for record in checkpoint_records
+    }
+    if len(past_disclosure) > 1 or (past_disclosure and next(iter(past_disclosure)) != disclosure_now):
+        raise ValueError(
+            f"{destination} checkpoint 記錄的 disclosure 設定與這次執行不一致; "
+            "同一資料夾只能持續同一揭露條件"
+        )
     completed_keys = {
         (record["configuration"], int(record["run"]))
         for record in checkpoint_records
@@ -769,6 +824,7 @@ def run_experiment(
                     config["rounds"], config.get("fixed_stances"), config.get("shuffle_models", True),
                     model_timeout_seconds, model_retries,
                     authority_agent_options=config.get("authority_agent_options"),
+                    disclosure=bool(config.get("disclosure")),
                 )
                 summary["configuration"] = config["name"]
                 summary["experiment"] = config["experiment"]
