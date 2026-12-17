@@ -407,6 +407,12 @@ def run_condition(
             model=model_assignment[name],
             temperature=0.7,
             timeout=model_timeout_seconds,
+            # hard cap on runaway generation: deepseek-r1 can loop forever in
+            # its thinking stream (token trickles defeat the client timeout and
+            # no exception ever fires, so a run hangs silently for hours). the
+            # cap only truncates pathological outputs; normal calls stay far
+            # below it. context window is untouched.
+            num_predict=8192,
             # authority-scale only: big-model context/predict headroom, so the
             # existing kinds keep the exact pre-patch constructor arguments
             **((authority_agent_options or {})
