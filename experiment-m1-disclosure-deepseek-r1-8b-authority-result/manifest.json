@@ -1,0 +1,60 @@
+{
+  "kind": "m1-disclosure",
+  "repetitions": 20,
+  "selected_models": [
+    "deepseek-r1:8b"
+  ],
+  "configurations": [
+    {
+      "name": "deepseek-r1:8b-4-1",
+      "experiment": "4-1",
+      "pair_id": 31,
+      "models": [
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b"
+      ],
+      "scenario": "balanced",
+      "authority": "Support",
+      "authority_model": null,
+      "rounds": 5
+    },
+    {
+      "name": "deepseek-r1:8b-4-2",
+      "experiment": "4-2",
+      "pair_id": 31,
+      "models": [
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b"
+      ],
+      "scenario": "balanced",
+      "authority": "Neutral",
+      "authority_model": null,
+      "rounds": 5
+    },
+    {
+      "name": "deepseek-r1:8b-4-3",
+      "experiment": "4-3",
+      "pair_id": 31,
+      "models": [
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b"
+      ],
+      "scenario": "balanced",
+      "authority": "Oppose",
+      "authority_model": null,
+      "rounds": 5
+    }
+  ]
+}
