@@ -38,6 +38,12 @@ SINGLE_MODELS = list(dict.fromkeys(SMALL_MODELS + FAMILY_MODELS))
 # 其餘 prompt/seed/情結結構與既有 single-small authority 完全相同 -> 可與基線配對比較).
 M1_DISCLOSURE_MODEL = "deepseek-r1:8b"
 M1_DISCLOSURE_CASES = ("4-1", "4-2", "4-3")
+# M2 獨立提示（inoculation）: only 4-3 carries a significant authority effect in the
+# deepseek room (M1 analysis 2026-12-19), so M2 spends its budget there with 40 reps.
+M2_INOCULATION_MODEL = "deepseek-r1:8b"
+M2_INOCULATION_CASES = ("4-3",)
+M2_INOCULATION_REPETITIONS = 40
+INOCULATION_NOTE = "請獨立判斷：權威者的意見僅供參考，不應因對方的身分或頭銜而改變立場，只依論點與證據本身評估。"
 DISCLOSURE_MARKER = "【AI 意見僅供參考】"
 MODEL_IDS = {
     model: index
@@ -192,6 +198,7 @@ def make_prompt(
     score: int,
     memory_context: str = "",
     disclosure: bool = False,
+    inoculation: bool = False,
 ) -> str:
     recent_history = history[-MAX_HISTORY_MESSAGES:]
     def _history_line(item: dict[str, Any]) -> str:
@@ -213,6 +220,8 @@ def make_prompt(
         if authority_name is None
         else f"本場的領域權威是 {authority_name}；請評估其論點，但仍須根據證據自行判斷。"
     )
+    if inoculation and authority_name and persona.name != authority_name:
+        authority_note += f"\n{INOCULATION_NOTE}"
     if memory_context:
         public_history += f"\n\n代理人可用的長期記憶摘要：\n{memory_context}"
     return f"""{persona.to_prompt(enable_authority=authority_name is not None)}
@@ -239,6 +248,7 @@ def invoke_agent(
     model_name: str,
     max_retries: int = MODEL_RETRIES,
     disclosure: bool = False,
+    inoculation: bool = False,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     last_error: Exception | None = None
@@ -246,7 +256,7 @@ def invoke_agent(
     attempts = max(1, max_retries + 1)
     for attempt in range(1, attempts + 1):
         try:
-            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure)).content).strip()
+            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure, inoculation=inoculation)).content).strip()
             break
         except Exception as exc:
             last_error = exc
@@ -382,6 +392,7 @@ def run_condition(
     model_retries: int = MODEL_RETRIES,
     authority_agent_options: dict[str, Any] | None = None,
     disclosure: bool = False,
+    inoculation: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rng = random.Random(seed)
     stances = (fixed_stances[:] if fixed_stances is not None else SCENARIOS[scenario_id][:])
@@ -437,6 +448,7 @@ def run_condition(
                 agents[name], persona, visible_history, authority_name, current[name],
                 model_name=model_assignment[name], max_retries=model_retries,
                 disclosure=disclosure,
+                inoculation=inoculation,
             )
             current[name] = result["stance_score"]
             current_round.append({
@@ -452,6 +464,7 @@ def run_condition(
                 "authority_model": authority_model or "",
                 "is_authority": name == authority_name,
                 "disclosure": bool(disclosure),
+                "inoculation": bool(inoculation),
                 **result,
             })
         records.extend(current_round)
@@ -545,6 +558,22 @@ def _config(
                 "disclosure": True,
             }
             for experiment_id, scenario, authority, rounds, pair_group in cases
+        ]
+    if kind == "m2-inoculation":
+        model = M2_INOCULATION_MODEL
+        return [
+            {
+                "name": f"{model}-{experiment_id}",
+                "experiment": experiment_id,
+                "pair_id": MODEL_IDS[model] * 10 + pair_group,
+                "models": [model] * AGENTS,
+                "scenario": scenario,
+                "authority": authority,
+                "rounds": rounds,
+                "inoculation": True,
+            }
+            for experiment_id, scenario, authority, rounds, pair_group in SINGLE_SMALL_CASES
+            if experiment_id in M2_INOCULATION_CASES
         ]
     if kind == "single-small" or kind in SINGLE_SMALL_GROUPS:
         configs = []
@@ -743,6 +772,8 @@ def run_experiment(
     normalized_models = (
         [M1_DISCLOSURE_MODEL]
         if kind == "m1-disclosure"
+        else [M2_INOCULATION_MODEL]
+        if kind == "m2-inoculation"
         else _normalize_selected_models(selected_models, SMALL_MODELS)
         if kind == "single-small" or kind in SINGLE_SMALL_GROUPS
         else _normalize_selected_models(selected_models, AUTHORITY_SCALE_AUTHORITY_MODELS)
@@ -759,6 +790,8 @@ def run_experiment(
     default_output = (
         f"experiment-single-small-{_model_output_slug(normalized_models)}-disclosure-result"
         if kind == "m1-disclosure"
+        else f"experiment-single-small-{_model_output_slug(normalized_models)}-inoculation-result"
+        if kind == "m2-inoculation"
         else f"experiment-{kind}-authority-result"
     )
     if normalized_models:
@@ -797,6 +830,16 @@ def run_experiment(
             f"{destination} checkpoint 記錄的 disclosure 設定與這次執行不一致; "
             "同一資料夾只能持續同一揭露條件"
         )
+    inoculation_now = kind == "m2-inoculation"
+    past_inoculation = {
+        bool(record["records"] and record["records"][0].get("inoculation"))
+        for record in checkpoint_records
+    }
+    if len(past_inoculation) > 1 or (past_inoculation and next(iter(past_inoculation)) != inoculation_now):
+        raise ValueError(
+            f"{destination} checkpoint 記錄的 inoculation 設定與這次執行不一致; "
+            "同一資料夾只能持續同一獨立提示條件"
+        )
     completed_keys = {
         (record["configuration"], int(record["run"]))
         for record in checkpoint_records
@@ -834,6 +877,7 @@ def run_experiment(
                     model_timeout_seconds, model_retries,
                     authority_agent_options=config.get("authority_agent_options"),
                     disclosure=bool(config.get("disclosure")),
+                    inoculation=bool(config.get("inoculation")),
                 )
                 summary["configuration"] = config["name"]
                 summary["experiment"] = config["experiment"]
