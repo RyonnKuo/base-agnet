@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import itertools
 import json
+import re
 import os
 import random
 import requests
@@ -274,7 +275,9 @@ def invoke_agent(
         start, end = raw.find("{"), raw.rfind("}") + 1
         if start < 0 or end <= start:
             raise ValueError("model response did not contain JSON")
-        payload = json.loads(raw[start:end])
+        # deepseek-r1 writes positive scores as "+1"/"+2", which is invalid JSON;
+        # dropping those silently erased only Support-ward moves (direction bias).
+        payload = json.loads(re.sub(r'("stance_score"\s*:\s*)\+(\d)', r'\1\2', raw[start:end]))
         new_score = int(payload["stance_score"])
         if new_score not in STANCE_VALUES:
             raise ValueError("stance_score must be between -2 and 2")
