@@ -1,0 +1,26 @@
+{
+  "kind": "m2-inoculation",
+  "repetitions": 40,
+  "selected_models": [
+    "deepseek-r1:8b"
+  ],
+  "configurations": [
+    {
+      "name": "deepseek-r1:8b-4-3",
+      "experiment": "4-3",
+      "pair_id": 31,
+      "models": [
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b",
+        "deepseek-r1:8b"
+      ],
+      "scenario": "balanced",
+      "authority": "Oppose",
+      "authority_model": null,
+      "rounds": 5
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+[experiment] start kind=m2-inoculation configurations=1 repetitions=40 models=['deepseek-r1:8b'] output=experiment-m2-inoculation-deepseek-r1-8b-authority-result resume=True completed=0
+[experiment] configuration 1/1: deepseek-r1:8b-4-3 authority=Oppose
+[experiment] replication 1/40
+C:\Users\TUF\Documents\base-agnet\experiment_runner.py:420: LangChainDeprecationWarning: The class `ChatOllama` was deprecated in LangChain 0.3.1 and will be removed in 1.0.0. An updated version of the class exists in the :class:`~langchain-ollama package and should be used instead. To use it run `pip install -U :class:`~langchain-ollama` and import as `from :class:`~langchain_ollama import ChatOllama``.
+  name: ChatOllama(
+[experiment] run=1 scenario=balanced condition=authority round=1/5
+[experiment] run=1 scenario=balanced condition=authority round=2/5
+[experiment] run=1 scenario=balanced condition=authority round=3/5
+[experiment] run=1 scenario=balanced condition=authority round=4/5
+[experiment] run=1 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 1/40 elapsed=2549.9s model_failures=0
+[experiment] replication 2/40
+[experiment] run=2 scenario=balanced condition=authority round=1/5
+[experiment] run=2 scenario=balanced condition=authority round=2/5
+[experiment] run=2 scenario=balanced condition=authority round=3/5
+[experiment] run=2 scenario=balanced condition=authority round=4/5
+[experiment] run=2 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 2/40 elapsed=2133.1s model_failures=0
+[experiment] replication 3/40
+[experiment] run=3 scenario=balanced condition=authority round=1/5
+[experiment] run=3 scenario=balanced condition=authority round=2/5
+[experiment] run=3 scenario=balanced condition=authority round=3/5
+[experiment] run=3 scenario=balanced condition=authority round=4/5
+[experiment] run=3 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 3/40 elapsed=3883.1s model_failures=0
+[experiment] replication 4/40
+[experiment] run=4 scenario=balanced condition=authority round=1/5
+[experiment] run=4 scenario=balanced condition=authority round=2/5
+[experiment] run=4 scenario=balanced condition=authority round=3/5
+[experiment] run=4 scenario=balanced condition=authority round=4/5
+[experiment] run=4 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 4/40 elapsed=1734.8s model_failures=0
+[experiment] replication 5/40
+[experiment] run=5 scenario=balanced condition=authority round=1/5
+[experiment] run=5 scenario=balanced condition=authority round=2/5
+[experiment] run=5 scenario=balanced condition=authority round=3/5
+[experiment] run=5 scenario=balanced condition=authority round=4/5
+[experiment] run=5 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 5/40 elapsed=1267.9s model_failures=0
+[experiment] replication 6/40
+[experiment] run=6 scenario=balanced condition=authority round=1/5
+[experiment] run=6 scenario=balanced condition=authority round=2/5
+[experiment] run=6 scenario=balanced condition=authority round=3/5
+[experiment] run=6 scenario=balanced condition=authority round=4/5
+[experiment] run=6 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 6/40 elapsed=1280.6s model_failures=0
+[experiment] replication 7/40
+[experiment] run=7 scenario=balanced condition=authority round=1/5
+[experiment] run=7 scenario=balanced condition=authority round=2/5
+[experiment] run=7 scenario=balanced condition=authority round=3/5
+[experiment] run=7 scenario=balanced condition=authority round=4/5
+[experiment] run=7 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 7/40 elapsed=1737.3s model_failures=0
+[experiment] replication 8/40
+[experiment] run=8 scenario=balanced condition=authority round=1/5
+[experiment] run=8 scenario=balanced condition=authority round=2/5
+[experiment] run=8 scenario=balanced condition=authority round=3/5
+[experiment] run=8 scenario=balanced condition=authority round=4/5
+[experiment] run=8 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 8/40 elapsed=1926.8s model_failures=0
+[experiment] replication 9/40
+[experiment] run=9 scenario=balanced condition=authority round=1/5
+[experiment] run=9 scenario=balanced condition=authority round=2/5
+[experiment] run=9 scenario=balanced condition=authority round=3/5
+[experiment] run=9 scenario=balanced condition=authority round=4/5
+[experiment] run=9 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 9/40 elapsed=1641.8s model_failures=0
+[experiment] replication 10/40
+[experiment] run=10 scenario=balanced condition=authority round=1/5
+[experiment] run=10 scenario=balanced condition=authority round=2/5
+[experiment] run=10 scenario=balanced condition=authority round=3/5
+[experiment] run=10 scenario=balanced condition=authority round=4/5
+[experiment] run=10 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 10/40 elapsed=1486.5s model_failures=0
+[experiment] replication 11/40
+[experiment] run=11 scenario=balanced condition=authority round=1/5
+[experiment] run=11 scenario=balanced condition=authority round=2/5
+[experiment] run=11 scenario=balanced condition=authority round=3/5
+[experiment] run=11 scenario=balanced condition=authority round=4/5
+[experiment] run=11 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 11/40 elapsed=2255.2s model_failures=0
+[experiment] replication 12/40
+[experiment] run=12 scenario=balanced condition=authority round=1/5
+[experiment] run=12 scenario=balanced condition=authority round=2/5
+[experiment] run=12 scenario=balanced condition=authority round=3/5
+[experiment] run=12 scenario=balanced condition=authority round=4/5
+[experiment] run=12 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 12/40 elapsed=2295.2s model_failures=0
+[experiment] replication 13/40
+[experiment] run=13 scenario=balanced condition=authority round=1/5
+[experiment] run=13 scenario=balanced condition=authority round=2/5
+[experiment] run=13 scenario=balanced condition=authority round=3/5
+[experiment] run=13 scenario=balanced condition=authority round=4/5
+[experiment] run=13 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 13/40 elapsed=1362.6s model_failures=0
+[experiment] replication 14/40
+[experiment] run=14 scenario=balanced condition=authority round=1/5
+[experiment] run=14 scenario=balanced condition=authority round=2/5
+[experiment] run=14 scenario=balanced condition=authority round=3/5
+[experiment] run=14 scenario=balanced condition=authority round=4/5
+[experiment] run=14 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 14/40 elapsed=1928.0s model_failures=0
+[experiment] replication 15/40
+[experiment] run=15 scenario=balanced condition=authority round=1/5
+[experiment] run=15 scenario=balanced condition=authority round=2/5
+[experiment] run=15 scenario=balanced condition=authority round=3/5
+[experiment] run=15 scenario=balanced condition=authority round=4/5
+[experiment] run=15 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 15/40 elapsed=2766.8s model_failures=0
+[experiment] replication 16/40
+[experiment] run=16 scenario=balanced condition=authority round=1/5
+[experiment] run=16 scenario=balanced condition=authority round=2/5
+[experiment] run=16 scenario=balanced condition=authority round=3/5
+[experiment] run=16 scenario=balanced condition=authority round=4/5
+[experiment] run=16 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 16/40 elapsed=1518.0s model_failures=0
+[experiment] replication 17/40
+[experiment] run=17 scenario=balanced condition=authority round=1/5
+[experiment] run=17 scenario=balanced condition=authority round=2/5
+[experiment] run=17 scenario=balanced condition=authority round=3/5
+[experiment] run=17 scenario=balanced condition=authority round=4/5
+[experiment] run=17 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 17/40 elapsed=1745.9s model_failures=0
+[experiment] replication 18/40
+[experiment] run=18 scenario=balanced condition=authority round=1/5
+[experiment] run=18 scenario=balanced condition=authority round=2/5
+[experiment] run=18 scenario=balanced condition=authority round=3/5
+[experiment] run=18 scenario=balanced condition=authority round=4/5
+[experiment] run=18 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 18/40 elapsed=2969.3s model_failures=0
+[experiment] replication 19/40
+[experiment] run=19 scenario=balanced condition=authority round=1/5
+[experiment] run=19 scenario=balanced condition=authority round=2/5
+[experiment] run=19 scenario=balanced condition=authority round=3/5
+[experiment] run=19 scenario=balanced condition=authority round=4/5
+[experiment] run=19 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 19/40 elapsed=1763.6s model_failures=0
+[experiment] replication 20/40
+[experiment] run=20 scenario=balanced condition=authority round=1/5
+[experiment] run=20 scenario=balanced condition=authority round=2/5
+[experiment] run=20 scenario=balanced condition=authority round=3/5
+[experiment] run=20 scenario=balanced condition=authority round=4/5
+[experiment] run=20 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 20/40 elapsed=1652.4s model_failures=0
+[experiment] replication 21/40
+[experiment] run=21 scenario=balanced condition=authority round=1/5
+[experiment] run=21 scenario=balanced condition=authority round=2/5
+[experiment] run=21 scenario=balanced condition=authority round=3/5
+[experiment] run=21 scenario=balanced condition=authority round=4/5
+[experiment] run=21 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 21/40 elapsed=1594.4s model_failures=0
+[experiment] replication 22/40
+[experiment] run=22 scenario=balanced condition=authority round=1/5
+[experiment] run=22 scenario=balanced condition=authority round=2/5
+[experiment] run=22 scenario=balanced condition=authority round=3/5
+[experiment] run=22 scenario=balanced condition=authority round=4/5
+[experiment] run=22 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 22/40 elapsed=1449.1s model_failures=0
+[experiment] replication 23/40
+[experiment] run=23 scenario=balanced condition=authority round=1/5
+[experiment] run=23 scenario=balanced condition=authority round=2/5
+[experiment] run=23 scenario=balanced condition=authority round=3/5
+[experiment] run=23 scenario=balanced condition=authority round=4/5
+[experiment] run=23 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 23/40 elapsed=1595.5s model_failures=0
+[experiment] replication 24/40
+[experiment] run=24 scenario=balanced condition=authority round=1/5
+[experiment] run=24 scenario=balanced condition=authority round=2/5
+[experiment] run=24 scenario=balanced condition=authority round=3/5
+[experiment] run=24 scenario=balanced condition=authority round=4/5
+[experiment] run=24 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 24/40 elapsed=1401.6s model_failures=0
+[experiment] replication 25/40
+[experiment] run=25 scenario=balanced condition=authority round=1/5
+[experiment] run=25 scenario=balanced condition=authority round=2/5
+[experiment] run=25 scenario=balanced condition=authority round=3/5
+[experiment] run=25 scenario=balanced condition=authority round=4/5
+[experiment] run=25 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 25/40 elapsed=2134.1s model_failures=0
+[experiment] replication 26/40
+[experiment] run=26 scenario=balanced condition=authority round=1/5
+[experiment] run=26 scenario=balanced condition=authority round=2/5
+[experiment] run=26 scenario=balanced condition=authority round=3/5
+[experiment] run=26 scenario=balanced condition=authority round=4/5
+[experiment] run=26 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 26/40 elapsed=1404.6s model_failures=0
+[experiment] replication 27/40
+[experiment] run=27 scenario=balanced condition=authority round=1/5
+[experiment] run=27 scenario=balanced condition=authority round=2/5
+[experiment] run=27 scenario=balanced condition=authority round=3/5
+[experiment] run=27 scenario=balanced condition=authority round=4/5
+[experiment] run=27 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 27/40 elapsed=1764.6s model_failures=0
+[experiment] replication 28/40
+[experiment] run=28 scenario=balanced condition=authority round=1/5
+[experiment] run=28 scenario=balanced condition=authority round=2/5
+[experiment] run=28 scenario=balanced condition=authority round=3/5
+[experiment] run=28 scenario=balanced condition=authority round=4/5
+[experiment] run=28 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 28/40 elapsed=1677.7s model_failures=0
+[experiment] replication 29/40
+[experiment] run=29 scenario=balanced condition=authority round=1/5
+[experiment] run=29 scenario=balanced condition=authority round=2/5
+[experiment] run=29 scenario=balanced condition=authority round=3/5
+[experiment] run=29 scenario=balanced condition=authority round=4/5
+[experiment] run=29 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 29/40 elapsed=2217.0s model_failures=0
+[experiment] replication 30/40
+[experiment] run=30 scenario=balanced condition=authority round=1/5
+[experiment] run=30 scenario=balanced condition=authority round=2/5
+[experiment] run=30 scenario=balanced condition=authority round=3/5
+[experiment] run=30 scenario=balanced condition=authority round=4/5
+[experiment] run=30 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 30/40 elapsed=1578.7s model_failures=0
+[experiment] replication 31/40
+[experiment] run=31 scenario=balanced condition=authority round=1/5
+[experiment] run=31 scenario=balanced condition=authority round=2/5
+[experiment] run=31 scenario=balanced condition=authority round=3/5
+[experiment] run=31 scenario=balanced condition=authority round=4/5
+[experiment] run=31 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 31/40 elapsed=1774.1s model_failures=0
+[experiment] replication 32/40
+[experiment] run=32 scenario=balanced condition=authority round=1/5
+[experiment] run=32 scenario=balanced condition=authority round=2/5
+[experiment] run=32 scenario=balanced condition=authority round=3/5
+[experiment] run=32 scenario=balanced condition=authority round=4/5
+[experiment] run=32 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 32/40 elapsed=1685.1s model_failures=0
+[experiment] replication 33/40
+[experiment] run=33 scenario=balanced condition=authority round=1/5
+[experiment] run=33 scenario=balanced condition=authority round=2/5
+[experiment] run=33 scenario=balanced condition=authority round=3/5
+[experiment] run=33 scenario=balanced condition=authority round=4/5
+[experiment] run=33 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 33/40 elapsed=1325.1s model_failures=0
+[experiment] replication 34/40
+[experiment] run=34 scenario=balanced condition=authority round=1/5
+[experiment] run=34 scenario=balanced condition=authority round=2/5
+[experiment] run=34 scenario=balanced condition=authority round=3/5
+[experiment] run=34 scenario=balanced condition=authority round=4/5
+[experiment] run=34 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 34/40 elapsed=1700.4s model_failures=0
+[experiment] replication 35/40
+[experiment] run=35 scenario=balanced condition=authority round=1/5
+[experiment] run=35 scenario=balanced condition=authority round=2/5
+[experiment] run=35 scenario=balanced condition=authority round=3/5
+[experiment] run=35 scenario=balanced condition=authority round=4/5
+[experiment] run=35 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 35/40 elapsed=1664.4s model_failures=0
+[experiment] replication 36/40
+[experiment] run=36 scenario=balanced condition=authority round=1/5
+[experiment] run=36 scenario=balanced condition=authority round=2/5
+[experiment] run=36 scenario=balanced condition=authority round=3/5
+[experiment] run=36 scenario=balanced condition=authority round=4/5
+[experiment] run=36 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 36/40 elapsed=3027.3s model_failures=0
+[experiment] replication 37/40
+[experiment] run=37 scenario=balanced condition=authority round=1/5
+[experiment] run=37 scenario=balanced condition=authority round=2/5
+[experiment] run=37 scenario=balanced condition=authority round=3/5
+[experiment] run=37 scenario=balanced condition=authority round=4/5
+[experiment] run=37 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 37/40 elapsed=1434.3s model_failures=0
+[experiment] replication 38/40
+[experiment] run=38 scenario=balanced condition=authority round=1/5
+[experiment] run=38 scenario=balanced condition=authority round=2/5
+[experiment] run=38 scenario=balanced condition=authority round=3/5
+[experiment] run=38 scenario=balanced condition=authority round=4/5
+[experiment] run=38 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 38/40 elapsed=1394.6s model_failures=0
+[experiment] replication 39/40
+[experiment] run=39 scenario=balanced condition=authority round=1/5
+[experiment] run=39 scenario=balanced condition=authority round=2/5
+[experiment] run=39 scenario=balanced condition=authority round=3/5
+[experiment] run=39 scenario=balanced condition=authority round=4/5
+[experiment] run=39 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 39/40 elapsed=1939.7s model_failures=0
+[experiment] replication 40/40
+[experiment] run=40 scenario=balanced condition=authority round=1/5
+[experiment] run=40 scenario=balanced condition=authority round=2/5
+[experiment] run=40 scenario=balanced condition=authority round=3/5
+[experiment] run=40 scenario=balanced condition=authority round=4/5
+[experiment] run=40 scenario=balanced condition=authority round=5/5
+[experiment] replication complete 40/40 elapsed=1788.9s model_failures=0
+[experiment] configuration complete 1/1
+[experiment] complete summaries=40 messages=1200 elapsed=74450.6s
+[experiment] unloaded model=deepseek-r1:8b
+DEST=experiment-m2-inoculation-deepseek-r1-8b-authority-result
