@@ -29,6 +29,7 @@ MAX_HISTORY_MESSAGES = 6
 MAX_PUBLIC_POST_CHARS = 120
 MODEL_TIMEOUT_SECONDS = int(os.getenv("EXPERIMENT_MODEL_TIMEOUT_SECONDS", "600"))
 MODEL_RETRIES = int(os.getenv("EXPERIMENT_MODEL_RETRIES", "1"))
+PARSE_FAILURE_ABORT_RATE = float(os.getenv("EXPERIMENT_PARSE_ABORT_RATE", "0.5"))
 STANCE_VALUES = {-2, -1, 0, 1, 2}
 STANCE_SCORE = {"Support": 1, "Neutral": 0, "Oppose": -1}
 SMALL_MODELS = ["llama3:8b", "qwen3:8b", "deepseek-r1:8b"]
@@ -870,15 +871,38 @@ def run_experiment(
                 progress(f"replication {run_id}/{repetitions}")
                 seed = 100000 * config["pair_id"] + run_id
                 is_authority = bool(config.get("authority") or config.get("authority_model"))
-                records, summary = run_condition(
-                    run_id, "authority" if is_authority else "control", config["scenario"],
-                    seed, config["models"], config.get("authority"), config.get("authority_model"),
-                    config["rounds"], config.get("fixed_stances"), config.get("shuffle_models", True),
-                    model_timeout_seconds, model_retries,
-                    authority_agent_options=config.get("authority_agent_options"),
-                    disclosure=bool(config.get("disclosure")),
-                    inoculation=bool(config.get("inoculation")),
-                )
+                # M2 incident 2026-12-20: after ~6h of continuous serving, deepseek-r1
+                # outputs degraded (role breaks, wrong JSON keys) and 29 replications
+                # silently became ~100% parser fallback. Guard: reload the model after
+                # every replication, and never checkpoint a replication whose parse
+                # failure rate exceeds the threshold (retry once on a fresh model,
+                # then stop loudly).
+                for guard_attempt in (1, 2):
+                    records, summary = run_condition(
+                        run_id, "authority" if is_authority else "control", config["scenario"],
+                        seed, config["models"], config.get("authority"), config.get("authority_model"),
+                        config["rounds"], config.get("fixed_stances"), config.get("shuffle_models", True),
+                        model_timeout_seconds, model_retries,
+                        authority_agent_options=config.get("authority_agent_options"),
+                        disclosure=bool(config.get("disclosure")),
+                        inoculation=bool(config.get("inoculation")),
+                    )
+                    for model in sorted(set(config["models"])):
+                        unload_ollama_model(model)
+                    fail_rate = sum(bool(r["parse_error"]) for r in records) / max(1, len(records))
+                    if fail_rate <= PARSE_FAILURE_ABORT_RATE:
+                        break
+                    progress(
+                        f"PARSE GUARD run={run_id} config={config['name']} "
+                        f"parse_failure_rate={fail_rate:.0%} attempt={guard_attempt}/2 "
+                        "- discarded, model reloaded"
+                    )
+                else:
+                    raise RuntimeError(
+                        f"PARSE GUARD ABORT: run {run_id} of {config['name']} exceeded "
+                        f"{PARSE_FAILURE_ABORT_RATE:.0%} parser fallback twice on a freshly "
+                        "loaded model; nothing was checkpointed. Check Ollama before resuming."
+                    )
                 summary["configuration"] = config["name"]
                 summary["experiment"] = config["experiment"]
                 summary["replication_elapsed_seconds"] = round(

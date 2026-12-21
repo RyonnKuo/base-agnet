@@ -1,0 +1,1 @@
+M2 run 12–40 封存（2026-12-21）：12/20 03:25 左右起 deepseek-r1:8b 輸出退化（簡體/跳出角色/JSON 鍵錯），parse 失敗 ≈100%，同一行程、Ollama 0.40.18 未更新、模型未換、server log 為空無從追查。資料不用於分析；原 metrics.csv / dialogues.jsonl（含 1–40）一併封存。主資料夾 checkpoint 只留 run 1–11，續跑補 12–40。
