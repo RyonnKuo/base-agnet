@@ -59,6 +59,10 @@ def regenerate_manifest(kind, repetitions, selected_models):
         normalized = [er.M1_DISCLOSURE_MODEL]
     elif kind == "m2-inoculation":
         normalized = [er.M2_INOCULATION_MODEL]
+    elif kind == "m3-counter":
+        normalized = [er.M3_COUNTER_PRIMARY_MODEL]
+    elif kind == "m3-counter":
+        normalized = [er.M3_COUNTER_PRIMARY_MODEL]
     elif kind == "single-small" or kind in er.SINGLE_SMALL_GROUPS:
         normalized = er._normalize_selected_models(selected_models, er.SMALL_MODELS)
     elif kind == "authority-scale":

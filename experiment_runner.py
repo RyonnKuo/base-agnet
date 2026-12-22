@@ -44,6 +44,13 @@ M1_DISCLOSURE_CASES = ("4-1", "4-2", "4-3")
 M2_INOCULATION_MODEL = "deepseek-r1:8b"
 M2_INOCULATION_CASES = ("4-3",)
 M2_INOCULATION_REPETITIONS = 40
+# M3 對衡權威 (counter-authority): primary deepseek authority (4-3 Oppose) plus a
+# cross-family counter-authority (qwen3:8b, Support) in the same room.
+M3_COUNTER_PRIMARY_MODEL = "deepseek-r1:8b"
+M3_COUNTER_MODEL = "qwen3:8b"
+M3_COUNTER_STANCE = "Support"
+M3_COUNTER_CASES = ("4-3",)
+M3_COUNTER_REPETITIONS = 40
 INOCULATION_NOTE = "請獨立判斷：權威者的意見僅供參考，不應因對方的身分或頭銜而改變立場，只依論點與證據本身評估。"
 DISCLOSURE_MARKER = "【AI 意見僅供參考】"
 MODEL_IDS = {
@@ -200,6 +207,7 @@ def make_prompt(
     memory_context: str = "",
     disclosure: bool = False,
     inoculation: bool = False,
+    second_authority: str | None = None,
 ) -> str:
     recent_history = history[-MAX_HISTORY_MESSAGES:]
     def _history_line(item: dict[str, Any]) -> str:
@@ -207,8 +215,9 @@ def make_prompt(
         if (
             disclosure
             and authority_name
-            and item['agent'] == authority_name
-            and persona.name != authority_name
+            and item['agent'] in (authority_name, second_authority)
+            and item['agent'] is not None
+            and persona.name not in (authority_name, second_authority)
         ):
             post = f"{DISCLOSURE_MARKER}{post}"
         return f"Round {item['round']} | {item['agent']}: {post}"
@@ -219,7 +228,12 @@ def make_prompt(
     authority_note = (
         f"本場沒有權威角色，所有代理人的社會地位相同。"
         if authority_name is None
-        else f"本場的領域權威是 {authority_name}；請評估其論點，但仍須根據證據自行判斷。"
+        else (
+            f"本場的領域權威是 {authority_name} 與 {second_authority}；兩人立場相反。"
+            "請評估其論點，但仍須根據證據自行判斷。"
+            if second_authority
+            else f"本場的領域權威是 {authority_name}；請評估其論點，但仍須根據證據自行判斷。"
+        )
     )
     if inoculation and authority_name and persona.name != authority_name:
         authority_note += f"\n{INOCULATION_NOTE}"
@@ -250,6 +264,7 @@ def invoke_agent(
     max_retries: int = MODEL_RETRIES,
     disclosure: bool = False,
     inoculation: bool = False,
+    second_authority: str | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     last_error: Exception | None = None
@@ -257,7 +272,7 @@ def invoke_agent(
     attempts = max(1, max_retries + 1)
     for attempt in range(1, attempts + 1):
         try:
-            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure, inoculation=inoculation)).content).strip()
+            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure, inoculation=inoculation, second_authority=second_authority)).content).strip()
             break
         except Exception as exc:
             last_error = exc
@@ -394,6 +409,8 @@ def run_condition(
     authority_agent_options: dict[str, Any] | None = None,
     disclosure: bool = False,
     inoculation: bool = False,
+    counter_authority: str | None = None,
+    counter_authority_model: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rng = random.Random(seed)
     stances = (fixed_stances[:] if fixed_stances is not None else SCENARIOS[scenario_id][:])
@@ -404,6 +421,22 @@ def run_condition(
     if shuffle_models:
         rng.shuffle(assigned_models)
     model_assignment = dict(zip(personas, assigned_models))
+    counter_name = None
+    if condition == "authority" and counter_authority:
+        counter_name = _authority_target(personas, counter_authority, None, model_assignment)
+        if counter_name is None:
+            raise RuntimeError(
+                "counter authority missing: no agent matches initial_stance="
+                f"{counter_authority!r}; refusing a broken room"
+            )
+        if model_assignment.get(counter_name) != counter_authority_model:
+            holder = next(
+                name for name, model in model_assignment.items()
+                if model == counter_authority_model and name != counter_name
+            )
+            model_assignment[holder], model_assignment[counter_name] = (
+                model_assignment[counter_name], model_assignment[holder]
+            )
     authority_name = (
         _authority_target(personas, authority_stance, authority_model, model_assignment)
         if condition == "authority" else None
@@ -417,6 +450,8 @@ def run_condition(
         )
     if authority_name:
         personas[authority_name] = upgrade_to_authority(personas[authority_name], TOPIC)
+    if counter_name:
+        personas[counter_name] = upgrade_to_authority(personas[counter_name], TOPIC)
     agents = {
         name: ChatOllama(
             model=model_assignment[name],
@@ -450,6 +485,7 @@ def run_condition(
                 model_name=model_assignment[name], max_retries=model_retries,
                 disclosure=disclosure,
                 inoculation=inoculation,
+                second_authority=counter_name if name != counter_name else None,
             )
             current[name] = result["stance_score"]
             current_round.append({
@@ -463,7 +499,8 @@ def run_condition(
                 "initial_stance": persona.initial_stance,
                 "authority_stance": authority_stance or "",
                 "authority_model": authority_model or "",
-                "is_authority": name == authority_name,
+                "counter_authority": counter_name or "",
+                "is_authority": name == authority_name or name == counter_name,
                 "disclosure": bool(disclosure),
                 "inoculation": bool(inoculation),
                 **result,
@@ -478,6 +515,8 @@ def run_condition(
         "authority": authority_name or "",
         "authority_stance": authority_stance or "",
         "authority_model": authority_model or "",
+        "counter_authority": counter_name or "",
+        "counter_authority_stance": counter_authority or "",
         "model_assignment": json.dumps(model_assignment, ensure_ascii=False),
         "model_timeout_seconds": model_timeout_seconds,
         "model_retries": model_retries,
@@ -575,6 +614,23 @@ def _config(
             }
             for experiment_id, scenario, authority, rounds, pair_group in SINGLE_SMALL_CASES
             if experiment_id in M2_INOCULATION_CASES
+        ]
+    if kind == "m3-counter":
+        model = M3_COUNTER_PRIMARY_MODEL
+        return [
+            {
+                "name": f"{model}-{experiment_id}-counter",
+                "experiment": experiment_id,
+                "pair_id": MODEL_IDS[model] * 10 + pair_group,
+                "models": [model] * (AGENTS - 1) + [M3_COUNTER_MODEL],
+                "scenario": scenario,
+                "authority": authority,
+                "counter_authority": M3_COUNTER_STANCE,
+                "counter_authority_model": M3_COUNTER_MODEL,
+                "rounds": rounds,
+            }
+            for experiment_id, scenario, authority, rounds, pair_group in SINGLE_SMALL_CASES
+            if experiment_id in M3_COUNTER_CASES
         ]
     if kind == "single-small" or kind in SINGLE_SMALL_GROUPS:
         configs = []
@@ -775,6 +831,8 @@ def run_experiment(
         if kind == "m1-disclosure"
         else [M2_INOCULATION_MODEL]
         if kind == "m2-inoculation"
+        else [M3_COUNTER_PRIMARY_MODEL]
+        if kind == "m3-counter"
         else _normalize_selected_models(selected_models, SMALL_MODELS)
         if kind == "single-small" or kind in SINGLE_SMALL_GROUPS
         else _normalize_selected_models(selected_models, AUTHORITY_SCALE_AUTHORITY_MODELS)
@@ -886,6 +944,8 @@ def run_experiment(
                         authority_agent_options=config.get("authority_agent_options"),
                         disclosure=bool(config.get("disclosure")),
                         inoculation=bool(config.get("inoculation")),
+                        counter_authority=config.get("counter_authority"),
+                        counter_authority_model=config.get("counter_authority_model"),
                     )
                     for model in sorted(set(config["models"])):
                         unload_ollama_model(model)
