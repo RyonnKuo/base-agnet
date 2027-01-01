@@ -1,0 +1,24 @@
+{
+  "kind": "glm-uniform-control",
+  "repetitions": 20,
+  "selected_models": null,
+  "configurations": [
+    {
+      "name": "lab11434:glm-5.4:cloud-4-3-control",
+      "experiment": "4-3",
+      "pair_id": 31,
+      "models": [
+        "lab11434:glm-5.4:cloud",
+        "lab11434:glm-5.4:cloud",
+        "lab11434:glm-5.4:cloud",
+        "lab11434:glm-5.4:cloud",
+        "lab11434:glm-5.4:cloud",
+        "lab11434:glm-5.4:cloud"
+      ],
+      "scenario": "balanced",
+      "authority": null,
+      "authority_model": null,
+      "rounds": 5
+    }
+  ]
+}

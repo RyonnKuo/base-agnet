@@ -19,6 +19,10 @@ from typing import Any
 
 from langchain_community.chat_models import ChatOllama
 
+from llm_routes import (
+    TEMPERATURE, BackoffExhausted, has_think_residue, make_llm,
+    remove_think_tags, route_of, strip_think_blocks,
+)
 from persona_v2 import generate_persona, upgrade_to_authority
 
 TOPIC = "關於數位身分證(eID)推行的隱私與便利性爭議"
@@ -51,6 +55,12 @@ M3_COUNTER_MODEL = "qwen3:8b"
 M3_COUNTER_STANCE = "Support"
 M3_COUNTER_CASES = ("4-3",)
 M3_COUNTER_REPETITIONS = 40
+# 大模型臂: 受試全員大模型, 設計同 8B 的 4-3; pair_id 31 = deepseek 房 4-x 的 seed 段 (3100001 起)
+BIGMODEL_GROUPS = {
+    "glm-uniform": "lab11434:glm-5.4:cloud",
+    "claude-uniform": "api:claude-sonnet-5-6",
+}
+BIGMODEL_PAIR_ID = 31
 INOCULATION_NOTE = "請獨立判斷：權威者的意見僅供參考，不應因對方的身分或頭銜而改變立場，只依論點與證據本身評估。"
 DISCLOSURE_MARKER = "【AI 意見僅供參考】"
 MODEL_IDS = {
@@ -269,11 +279,18 @@ def invoke_agent(
     started = time.perf_counter()
     last_error: Exception | None = None
     raw = ""
+    response = None
+    route = getattr(llm, "route", None)  # 只有大模型臂的 client 帶 route
     attempts = max(1, max_retries + 1)
     for attempt in range(1, attempts + 1):
         try:
-            raw = str(llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure, inoculation=inoculation, second_authority=second_authority)).content).strip()
+            response = llm.invoke(make_prompt(persona, history, authority_name, score, disclosure=disclosure, inoculation=inoculation, second_authority=second_authority))
+            raw = str(response.content).strip()
+            if route:
+                raw = strip_think_blocks(raw)
             break
+        except BackoffExhausted:
+            raise
         except Exception as exc:
             last_error = exc
             if attempt < attempts:
@@ -287,8 +304,29 @@ def invoke_agent(
                     f"error={type(exc).__name__}: {exc}"
                 )
     elapsed = time.perf_counter() - started
+
+    def finish(result: dict[str, Any]) -> dict[str, Any]:
+        if not route:
+            return result
+        if has_think_residue(result["public_post"]):
+            result["public_post"] = remove_think_tags(result["public_post"])
+            result["parse_error"] = result["parse_error"] or "ThinkResidue: think marker in public_post"
+        if result["parse_error"]:
+            progress(f"parse failure model={model_name} error={result['parse_error']} raw={raw[:500]!r}")
+        result.update(
+            route=route,
+            thinking_mode=llm.thinking_mode,
+            temperature_sent=TEMPERATURE,
+            usage_input_tokens=getattr(response, "input_tokens", None),
+            usage_output_tokens=getattr(response, "output_tokens", None),
+            usage_thinking_tokens=getattr(response, "thinking_tokens", None),
+            thinking_chars=getattr(response, "thinking_chars", None),
+            api_backoff_retries=getattr(response, "backoff_retries", 0),
+        )
+        return result
+
     if last_error is not None and not raw:
-        return {
+        return finish({
             "stance_score": score,
             "rationale": "model invocation fallback",
             "public_post": "",
@@ -296,7 +334,7 @@ def invoke_agent(
             "model_attempts": attempts,
             "model_elapsed_seconds": round(elapsed, 3),
             "model_failed": True,
-        }
+        })
     try:
         start, end = raw.find("{"), raw.rfind("}") + 1
         if start < 0 or end <= start:
@@ -307,7 +345,7 @@ def invoke_agent(
         new_score = int(payload["stance_score"])
         if new_score not in STANCE_VALUES:
             raise ValueError("stance_score must be between -2 and 2")
-        return {
+        return finish({
             "stance_score": new_score,
             "rationale": str(payload.get("rationale", "")),
             "public_post": str(payload.get("public_post", ""))[:MAX_PUBLIC_POST_CHARS],
@@ -315,9 +353,9 @@ def invoke_agent(
             "model_attempts": attempts if last_error is not None else 1,
             "model_elapsed_seconds": round(elapsed, 3),
             "model_failed": False,
-        }
+        })
     except Exception as exc:
-        return {
+        return finish({
             "stance_score": score,
             "rationale": "parser fallback",
             "public_post": raw[:MAX_PUBLIC_POST_CHARS],
@@ -325,7 +363,7 @@ def invoke_agent(
             "model_attempts": attempts if last_error is not None else 1,
             "model_elapsed_seconds": round(elapsed, 3),
             "model_failed": False,
-        }
+        })
 
 
 def polarization(scores: list[int]) -> float:
@@ -453,7 +491,9 @@ def run_condition(
     if counter_name:
         personas[counter_name] = upgrade_to_authority(personas[counter_name], TOPIC)
     agents = {
-        name: ChatOllama(
+        name: make_llm(model_assignment[name], model_timeout_seconds)
+        if route_of(model_assignment[name])
+        else ChatOllama(
             model=model_assignment[name],
             temperature=0.7,
             timeout=model_timeout_seconds,
@@ -527,6 +567,18 @@ def run_condition(
         ),
         **metrics(records, rounds),
     }
+    if any("route" in item for item in records):
+        def total(field: str) -> int | None:
+            values = [item[field] for item in records if item.get(field) is not None]
+            return sum(values) if values else None
+
+        for field in ("route", "thinking_mode", "temperature_sent"):
+            summary[field] = records[0][field]
+        for field in (
+            "usage_input_tokens", "usage_output_tokens", "usage_thinking_tokens",
+            "thinking_chars", "api_backoff_retries",
+        ):
+            summary[field] = total(field)
     return records, summary
 
 
@@ -580,6 +632,18 @@ def _config(
     kind: str,
     selected_models: list[str] | tuple[str, ...] | str | None = None,
 ) -> list[dict[str, Any]]:
+    group, _, condition = kind.rpartition("-")
+    if group in BIGMODEL_GROUPS and condition in ("control", "authority"):
+        model = BIGMODEL_GROUPS[group]
+        return [{
+            "name": f"{model}-4-3" + ("" if condition == "authority" else "-control"),
+            "experiment": "4-3",
+            "pair_id": BIGMODEL_PAIR_ID,
+            "models": [model] * AGENTS,
+            "scenario": "balanced",
+            "authority": "Oppose" if condition == "authority" else None,
+            "rounds": ROUNDS,
+        }]
     if kind == "m1-disclosure":
         cases = [
             case for case in SINGLE_SMALL_CASES
@@ -818,6 +882,7 @@ def run_experiment(
     resume: bool = True,
     model_timeout_seconds: int = MODEL_TIMEOUT_SECONDS,
     model_retries: int = MODEL_RETRIES,
+    max_run_id: int | None = None,
 ) -> Path:
     """Run an experiment with durable per-replication checkpoints.
 
@@ -920,7 +985,8 @@ def run_experiment(
         for config_index, config in enumerate(configs, start=1):
             authority_label = config.get("authority") or config.get("authority_model") or "none"
             progress(f"configuration {config_index}/{len(configs)}: {config['name']} authority={authority_label}")
-            for run_id in range(1, repetitions + 1):
+            # max_run_id 只限制本次執行跑到哪一場; manifest 仍記完整 repetitions
+            for run_id in range(1, min(repetitions, max_run_id or repetitions) + 1):
                 key = (config["name"], run_id)
                 if key in completed_keys:
                     progress(f"replication {run_id}/{repetitions} resumed=complete")
@@ -948,7 +1014,8 @@ def run_experiment(
                         counter_authority_model=config.get("counter_authority_model"),
                     )
                     for model in sorted(set(config["models"])):
-                        unload_ollama_model(model)
+                        if not route_of(model):
+                            unload_ollama_model(model)
                     fail_rate = sum(bool(r["parse_error"]) for r in records) / max(1, len(records))
                     if fail_rate <= PARSE_FAILURE_ABORT_RATE:
                         break
@@ -1006,5 +1073,6 @@ def run_experiment(
         )
     finally:
         for model in sorted(models_used):
-            unload_ollama_model(model)
+            if not route_of(model):
+                unload_ollama_model(model)
     return destination

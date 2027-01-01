@@ -1,4 +1,5 @@
 langchain-ollama
+langchain-openai
 langchain
 ollama
 langchain-community

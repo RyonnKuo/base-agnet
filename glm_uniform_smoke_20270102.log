@@ -1,0 +1,12 @@
+[experiment] start kind=glm-uniform-control configurations=1 repetitions=20 models=all output=C:\Users\TUF\Documents\base-agnet\experiment-lab11434-glm-5.4-uniform-result\control resume=True completed=0
+[experiment] configuration 1/1: lab11434:glm-5.4:cloud-4-3-control authority=none
+[experiment] replication 1/20
+[experiment] run=1 scenario=balanced condition=control round=1/5
+[experiment] run=1 scenario=balanced condition=control round=2/5
+[experiment] run=1 scenario=balanced condition=control round=3/5
+[experiment] run=1 scenario=balanced condition=control round=4/5
+[experiment] run=1 scenario=balanced condition=control round=5/5
+[experiment] replication complete 1/20 elapsed=183.6s model_failures=0
+[experiment] configuration complete 1/1
+[experiment] complete summaries=1 messages=30 elapsed=183.6s
+DEST=C:\Users\TUF\Documents\base-agnet\experiment-lab11434-glm-5.4-uniform-result\control
