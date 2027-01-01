@@ -1,0 +1,4 @@
+﻿[2027-01-02 00:27:01] launched runner wrapper PID 20264: C:\Users\TUF\Documents\base-agnet\.venv\Scripts\python.exe run_bigmodel_subject.py glm-uniform control
+[2027-01-02 00:37:01] ok: done 9/20, checkpoint idle 0.4 min.
+[2027-01-02 00:47:01] ok: done 16/20, checkpoint idle 0.3 min.
+[2027-01-02 00:57:01] done 20/20: run complete, stopping watchdog.
