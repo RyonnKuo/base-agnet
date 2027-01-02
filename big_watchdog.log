@@ -2,3 +2,7 @@
 [2027-01-02 00:37:01] ok: done 9/20, checkpoint idle 0.4 min.
 [2027-01-02 00:47:01] ok: done 16/20, checkpoint idle 0.3 min.
 [2027-01-02 00:57:01] done 20/20: run complete, stopping watchdog.
+[2027-01-02 06:17:24] launched runner wrapper PID 10676: C:\Users\TUF\Documents\base-agnet\.venv\Scripts\python.exe run_bigmodel_subject.py glm-uniform authority
+[2027-01-02 06:27:24] ok: done 9/20, checkpoint idle 0.8 min.
+[2027-01-02 06:37:24] ok: done 19/20, checkpoint idle 0.5 min.
+[2027-01-02 06:47:24] done 20/20: run complete, stopping watchdog.
