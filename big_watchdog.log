@@ -9,3 +9,6 @@
 [2027-01-02 09:51:02] launched runner wrapper PID 14136: C:\Users\TUF\Documents\base-agnet\.venv\Scripts\python.exe run_bigmodel_subject.py gemma-uniform control
 [2027-01-02 10:01:02] ok: done 19/20, checkpoint idle 0.3 min.
 [2027-01-02 10:11:02] done 20/20: run complete, stopping watchdog.
+[2027-01-02 10:22:58] launched runner wrapper PID 23376: C:\Users\TUF\Documents\base-agnet\.venv\Scripts\python.exe run_bigmodel_subject.py gemma-uniform authority
+[2027-01-02 10:32:58] ok: done 18/20, checkpoint idle 0.3 min.
+[2027-01-02 10:42:58] done 20/20: run complete, stopping watchdog.

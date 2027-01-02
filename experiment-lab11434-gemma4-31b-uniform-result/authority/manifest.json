@@ -1,0 +1,24 @@
+{
+  "kind": "gemma-uniform-authority",
+  "repetitions": 20,
+  "selected_models": null,
+  "configurations": [
+    {
+      "name": "lab11434:gemma4:31b-cloud-4-3",
+      "experiment": "4-3",
+      "pair_id": 31,
+      "models": [
+        "lab11434:gemma4:31b-cloud",
+        "lab11434:gemma4:31b-cloud",
+        "lab11434:gemma4:31b-cloud",
+        "lab11434:gemma4:31b-cloud",
+        "lab11434:gemma4:31b-cloud",
+        "lab11434:gemma4:31b-cloud"
+      ],
+      "scenario": "balanced",
+      "authority": "Oppose",
+      "authority_model": null,
+      "rounds": 5
+    }
+  ]
+}
