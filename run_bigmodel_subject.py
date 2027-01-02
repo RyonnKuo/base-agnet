@@ -16,6 +16,7 @@ from experiment_runner import BIGMODEL_GROUPS, REPETITIONS, run_experiment
 
 OUTPUT_DIRS = {
     "glm-uniform": "experiment-lab11434-glm-5.4-uniform-result",
+    "gemma-uniform": "experiment-lab11434-gemma4-31b-uniform-result",
     "claude-uniform": "experiment-api-claude-sonnet-uniform-result",
 }
 

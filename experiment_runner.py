@@ -58,6 +58,7 @@ M3_COUNTER_REPETITIONS = 40
 # 大模型臂: 受試全員大模型, 設計同 8B 的 4-3; pair_id 31 = deepseek 房 4-x 的 seed 段 (3100001 起)
 BIGMODEL_GROUPS = {
     "glm-uniform": "lab11434:glm-5.4:cloud",
+    "gemma-uniform": "lab11434:gemma4:31b-cloud",
     "claude-uniform": "api:claude-sonnet-5-6",
 }
 BIGMODEL_PAIR_ID = 31
